@@ -9,6 +9,7 @@
 <script src="version.js"></script>
 <script src="notice.js"></script>
 <script src="ui-kit.js"></script>
+<script src="push.js"></script>
 <script src="guide-test1.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -147,6 +148,15 @@ const I18N = {
     profileTitle: 'Your profile', name: 'Name', role: 'Role', roleAdmin: 'Admin (English speaker)', rolePartner: 'Partner (French speaker)',
     language: 'Language', sessions: 'Test sign-ins', on: 'Connected', off: 'Not connected: that test will ask for your PIN',
     adminNote: 'As admin, you download the PDF reports below.',
+    pushTitle: 'Notifications', pushIntro: 'Test of notifications on this device. A notification never contains any text of yours: only a fixed short message.',
+    pushUnsupported: 'This browser cannot receive notifications.', pushNoConfig: 'Notifications are not set up on this server yet.',
+    pushNoToken: 'Sign in to Test 2 first (see the sign-ins above).', pushDenied: 'Notifications are blocked for this site. Allow them in Chrome: lock icon next to the address, Permissions, Notifications.',
+    pushOn: 'Notifications are on for this device.', pushOff: 'Notifications are off for this device.', pushTab: 'Tip: for the real test, use the installed app, not a browser tab.',
+    pushTurnOn: 'Turn on notifications', pushTurnOff: 'Turn off', pushTestSelf: 'Send a test to this person’s devices', pushTestOther: 'Send a test to the other person',
+    pushWorking: 'Working…', pushLast: 'Last notifications received on this device', pushNone: 'None yet.', pushArrived: 'arrived', pushSent: 'sent',
+    pushEnabled: 'Notifications turned on.', pushFailPerm: 'Permission was not given.', pushFail: 'Could not turn on notifications. Try again.',
+    pushNoDevices: 'No device has notifications turned on for that person.', pushSentOk: (n) => `Handed to the push service for ${n} device(s). It should arrive within seconds.`,
+    pushGone: (n) => `${n} old device(s) were no longer valid and were removed.`, pushRate: 'Too many tests in a short time. Wait a few minutes.', pushAuth: 'Your session was not accepted. Sign out and in again.', pushErr: 'The push service did not accept it. Status:',
     reportsTitle: 'Reports (PDF)', reportsIntro: 'Download the results of each test, in English or French. After a core update, the old version’s report stays here next to the new one.',
     current: 'Current', t1v2: 'Version 2 · Bergamot + tu rules', t1v1: 'Version 1 · Bergamot only', ver: (n) => `Version ${n}`, saved: 'saved', loadingR: 'Loading reports…', rFail: 'Reports are not available. Run database/4-reports-setup.sql in Supabase, then reload.',
     rBusy: 'Creating the PDF…', rDone: (n) => `Downloaded ${n}`, rErr: 'The PDF could not be created. Try again.', noArch: 'No earlier versions yet.',
@@ -185,6 +195,15 @@ const I18N = {
     profileTitle: 'Ton profil', name: 'Nom', role: 'Rôle', roleAdmin: 'Admin (anglophone)', rolePartner: 'Partenaire (francophone)',
     language: 'Langue', sessions: 'Connexions aux tests', on: 'Connecté', off: 'Non connecté : ce test te demandera ton code PIN',
     adminNote: 'En tant qu’admin, tu télécharges les rapports PDF ci-dessous.',
+    pushTitle: 'Notifications', pushIntro: 'Test des notifications sur cet appareil. Une notification ne contient jamais de texte à toi : seulement un court message fixe.',
+    pushUnsupported: 'Ce navigateur ne peut pas recevoir de notifications.', pushNoConfig: 'Les notifications ne sont pas encore configurées sur ce serveur.',
+    pushNoToken: 'Connecte-toi d’abord au Test 2 (voir les connexions ci-dessus).', pushDenied: 'Les notifications sont bloquées pour ce site. Autorise-les dans Chrome : icône de cadenas à côté de l’adresse, Autorisations, Notifications.',
+    pushOn: 'Les notifications sont activées sur cet appareil.', pushOff: 'Les notifications sont désactivées sur cet appareil.', pushTab: 'Conseil : pour le vrai test, utilise l’app installée, pas un onglet du navigateur.',
+    pushTurnOn: 'Activer les notifications', pushTurnOff: 'Désactiver', pushTestSelf: 'Envoyer un test aux appareils de cette personne', pushTestOther: 'Envoyer un test à l’autre personne',
+    pushWorking: 'En cours…', pushLast: 'Dernières notifications reçues sur cet appareil', pushNone: 'Aucune pour l’instant.', pushArrived: 'reçue', pushSent: 'envoyée',
+    pushEnabled: 'Notifications activées.', pushFailPerm: 'L’autorisation n’a pas été donnée.', pushFail: 'Impossible d’activer les notifications. Réessaie.',
+    pushNoDevices: 'Aucun appareil n’a les notifications activées pour cette personne.', pushSentOk: (n) => `Transmise au service de notifications pour ${n} appareil(s). Elle devrait arriver en quelques secondes.`,
+    pushGone: (n) => `${n} ancien(s) appareil(s) n’étaient plus valides et ont été retirés.`, pushRate: 'Trop de tests en peu de temps. Attends quelques minutes.', pushAuth: 'Ta session n’a pas été acceptée. Déconnecte-toi puis reconnecte-toi.', pushErr: 'Le service de notifications ne l’a pas acceptée. Statut :',
     reportsTitle: 'Rapports (PDF)', reportsIntro: 'Télécharge les résultats de chaque test, en anglais ou en français. Après une mise à jour majeure, le rapport de l’ancienne version reste ici à côté du nouveau.',
     current: 'Actuelle', t1v2: 'Version 2 · Bergamot + règles du tu', t1v1: 'Version 1 · Bergamot seul', ver: (n) => `Version ${n}`, saved: 'enregistrée', loadingR: 'Chargement des rapports…', rFail: 'Les rapports ne sont pas disponibles. Lance database/4-reports-setup.sql dans Supabase, puis recharge.',
     rBusy: 'Création du PDF…', rDone: (n) => `Téléchargé : ${n}`, rErr: 'Le PDF n’a pas pu être créé. Réessaie.', noArch: 'Pas encore d’anciennes versions.',
@@ -411,6 +430,7 @@ function vProfile() {
     <dt>${l.language}</dt><dd>${lang === 'en' ? 'English' : 'Français'}</dd>
     <dt>${l.sessions}</dt><dd><div class="ok">Test 1: ${l.on}</div>${st(!!get(K2), 'Test 2')}</dd></dl>
     ${s.role === 'admin' ? `<p>${l.adminNote}</p>` : ''}<p class="note">${l.expiry}</p><p class="note">Sanctuaire Test${SENV.staging ? ' · STAGING' : ''} · ${l.version} ${VERSION}</p>
+    <h2>${l.pushTitle}</h2><p>${l.pushIntro}</p><div id="pushbox"><p class="who2">${l.pushWorking}</p></div>
     ${s.role === 'admin' ? `<h2>${l.reportsTitle}</h2><p>${l.reportsIntro}</p><div id="rmsg" role="status"></div><div id="reports"><p class="who2">${l.loadingR}</p></div>` : ''}
     <p style="margin-top:26px"><button id="so" type="button" class="alt">${l.signout}</button></p>`;
 }
@@ -522,6 +542,51 @@ async function doExport(b) {
 }
 
 // ---- router ----
+
+// ---- notifications (Profile) ----
+async function loadPush() {
+  const box = $('pushbox'); if (!box) return; const l = L();
+  const msg = (t) => { const m = $('pmsg'); if (m) m.textContent = t; };
+  const draw = async () => {
+    if (!$('pushbox')) return;
+    const st = await SPush.status(), tok = sess && sess.tok2; let h = '';
+    if (!st.supported) h = `<p class="note">${l.pushUnsupported}</p>`;
+    else if (!st.configured) h = `<p class="note">${l.pushNoConfig}</p>`;
+    else if (!tok) h = `<p class="note">${l.pushNoToken}</p>`;
+    else if (st.permission === 'denied') h = `<p class="note">${l.pushDenied}</p>`;
+    else {
+      h = `<div class="${st.subscribed && st.permission === 'granted' ? 'ok' : 'no'}">${st.subscribed && st.permission === 'granted' ? l.pushOn : l.pushOff}</div>`;
+      if (!st.installed) h += `<p class="note">${l.pushTab}</p>`;
+      h += st.subscribed && st.permission === 'granted'
+        ? `<p><button id="pself" type="button" class="btn">${l.pushTestSelf}</button> <button id="pother" type="button" class="alt">${l.pushTestOther}</button></p><p><button id="poff" type="button" class="alt">${l.pushTurnOff}</button></p>`
+        : `<p><button id="pon" type="button" class="btn">${l.pushTurnOn}</button></p>`;
+      h += `<div id="pmsg" role="status"></div><h3>${l.pushLast}</h3><div id="plog"></div>`;
+    }
+    box.innerHTML = h;
+    const on = $('pon'); if (on) on.onclick = async () => { msg(l.pushWorking); try { await SPush.enable(tok); await draw(); const m = $('pmsg'); if (m) m.textContent = l.pushEnabled; } catch (e) { msg(e.permission ? l.pushFailPerm : l.pushFail); } };
+    const off = $('poff'); if (off) off.onclick = async () => { try { await SPush.disable(tok); } catch (e) { /* ignore */ } await draw(); };
+    const go = (target) => async () => {
+      msg(l.pushWorking);
+      try {
+        const r = await SPush.send(tok, target);
+        if (r.http === 401) return msg(l.pushAuth); if (r.http === 429) return msg(l.pushRate);
+        if (!r.ok) return msg(l.pushErr + ' ' + (r.error || r.http));
+        if (!r.devices) return msg(l.pushNoDevices);
+        const bad = (r.statuses || []).filter((x) => x < 200 || x >= 300 && x !== 404 && x !== 410);
+        msg((r.delivered_to_push_service ? l.pushSentOk(r.delivered_to_push_service) : '') + (r.gone ? ' ' + l.pushGone(r.gone) : '') + (bad.length ? ' ' + l.pushErr + ' ' + bad.join(', ') : ''));
+      } catch (e) { msg(l.pushErr + ' network'); }
+    };
+    const a = $('pself'); if (a) a.onclick = go('self'); const b = $('pother'); if (b) b.onclick = go('other');
+    showLog();
+  };
+  const showLog = async () => {
+    const el = $('plog'); if (!el) return; const rows = await SPush.log(), t = (x) => new Date(x).toLocaleTimeString([], { hour12: false });
+    el.innerHTML = rows.length ? `<ul>${rows.map((r) => `<li>${l.pushArrived} ${t(r.at)}${r.sent ? ` (${l.pushSent} ${t(r.sent)}, ${Math.max(0, Math.round((r.at - r.sent) / 1000))} s)` : ''}</li>`).join('')}</ul>` : `<p class="note">${l.pushNone}</p>`;
+  };
+  if ('serviceWorker' in navigator && !window.__pushMsg) { window.__pushMsg = true; navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'push-log') showLog(); }); }
+  await draw();
+  if (sess && sess.tok2) SPush.resync(sess.tok2);
+}
 function route() {
   if (!sess) return;
   const p = (location.hash || '#/home').split('/'), r = p[1] || 'home', id = p[2];
@@ -531,6 +596,7 @@ function route() {
   const v = r === 'tests' ? vTests() : r === 'guides' ? vGuides() : r === 'guide' ? vGuide(id) : r === 'profile' ? vProfile() : vHome();
   $('view').innerHTML = v; window.scrollTo(0, 0);
   const so = $('so'); if (so) so.onclick = signOut;
+  if (r === 'profile') loadPush();
   if (r === 'profile' && sess.role === 'admin') loadReports();
   cur = r === 'tests' ? 'tests' : (r === 'home' || !r) ? 'home' : r;
   if (cur === 'home' || cur === 'tests') loadProgress(false);
