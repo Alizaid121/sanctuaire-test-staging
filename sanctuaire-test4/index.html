@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sanctuaire · Test 4 · Notifications</title>
+<style>
+  :root { --bg:#eef1f5; --panel:#fff; --ink:#1b2430; --muted:#5b6676; --line:#d5dbe3; --accent:#2f6f8f; --good:#2f7d5b; --warn:#a86b12; --bad:#b4452f; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
+  main { max-width:42rem; margin:0 auto; padding:1rem 1rem 5rem; }
+  h1 { font-size:1.4rem; line-height:1.25; margin:.8rem 0 .25rem; } h2 { font-size:1.05rem; margin:0 0 .4rem; } p { margin:.35rem 0; }
+  .muted { color:var(--muted); font-size:.92rem; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:1rem; margin-top:.9rem; }
+  .step.done { border-left:5px solid var(--good); } .step.failed { border-left:5px solid var(--bad); } .step.na { border-left:5px solid var(--muted); }
+  .num { display:inline-block; min-width:1.7rem; height:1.7rem; line-height:1.7rem; text-align:center; border-radius:50%; background:var(--accent); color:#fff; font-weight:600; margin-right:.4rem; }
+  button { font:inherit; min-height:2.75rem; padding:.45rem .9rem; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); } button:disabled { opacity:.5; cursor:not-allowed; }
+  button.ans.on.pass { background:var(--good); border-color:var(--good); color:#fff; } button.ans.on.fail { background:var(--bad); border-color:var(--bad); color:#fff; } button.ans.on.na { background:var(--muted); border-color:var(--muted); color:#fff; }
+  .row { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.6rem; } .row > * { flex:1 1 auto; }
+  textarea { width:100%; font:inherit; padding:.45rem .6rem; border:1px solid var(--line); border-radius:8px; margin-top:.5rem; min-height:2.6rem; }
+  .res { margin-top:.5rem; padding:.45rem .7rem; border-left:4px solid var(--line); background:#f6f8fa; font-size:.93rem; overflow-wrap:anywhere; }
+  .res.ok { border-color:var(--good); } .res.wait { border-color:var(--warn); } .res.bad { border-color:var(--bad); }
+  .look { background:#faf3e3; border-radius:8px; padding:.45rem .7rem; margin-top:.5rem; font-size:.95rem; }
+  .st b.ok { color:var(--good); } .st b.no { color:var(--bad); }
+  details { margin-top:.6rem; } summary { cursor:pointer; font-weight:600; min-height:2.75rem; display:flex; align-items:center; }
+  ul { padding-left:1.2rem; margin:.4rem 0; } li { margin:.2rem 0; } table { width:100%; border-collapse:collapse; font-size:.92rem; } td { padding:.35rem .3rem; border-top:1px solid var(--line); }
+</style>
+<link rel="stylesheet" href="../theme.css">
+</head>
+<body>
+<script src="../config.js"></script>
+<script src="../env.js"></script>
+<script src="../version.js"></script>
+<script src="../notice.js"></script>
+<script src="../hub-bar.js"></script>
+<script src="../push.js"></script>
+<main id="app"></main>
+<script>
+'use strict';
+const SESSK = 'sanctuaire-test2-session-v1', EVK = 'sanctuaire-t4-events-v1';
+let L = (window.SBar && SBar.lang()) || 'en';
+let ses = null; try { ses = JSON.parse(localStorage.getItem(SESSK) || 'null'); } catch (e) { /* ignore */ }
+if (!ses || !ses.token) { if (window.SBar) SBar.toHub(); }
+const TOKEN = ses && ses.token, C = window.SANCTUAIRE || {};
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = (id) => document.getElementById(id);
+const STEP_IDS = ['on', 'open', 'background', 'closed', 'locked', 'replace', 'tap', 'other', 'off'];
+
+const T = {
+  en: {
+    title: 'Test 4 · Notifications',
+    intro: 'Checks that notifications reach your phone reliably. A notification never contains any text of yours, only a fixed short message. Do the steps in order on your own phone, in the installed app.',
+    device: 'This device', perm: 'Permission', permV: { granted: 'allowed', denied: 'blocked', default: 'not asked yet' }, subs: 'Notifications', on: 'on', off: 'off',
+    installed: 'Installed app', yes: 'yes', no: 'no (a browser tab: for the real test use the installed app)', sound: 'In-app sound', soundOk: 'ready', soundWait: 'starts after your first tap on this page',
+    unsup: 'This browser cannot receive notifications.', noconf: 'Notifications are not set up on this server yet.', denied: 'Notifications are blocked for this site. Allow them in Chrome: lock icon next to the address, Permissions, Notifications.',
+    turnOn: 'Turn on notifications', turnOff: 'Turn off', working: 'Working…', enableFail: 'Could not turn on notifications.', permFail: 'Permission was not given.',
+    limits: 'What a web app can and cannot control', limitsP: 'Android decides how a system notification looks and sounds. We control: the picture and icons, the words, a vibration request, and one notification replacing the last. When the app is open on screen we show our own banner with our own chime. The pop-up on top of the screen and the sound outside the app are phone settings.',
+    fixTitle: 'Make it pop up, make a sound, vibrate (Android settings)',
+    fix: ['Open the phone’s Settings, then Notifications (or Apps, then Sanctuaire Test, then Notifications). Names differ by phone brand.', 'Make sure “Allow notifications” is on, then open the notification category of this app.', 'Set the importance to Urgent / “Make sound and pop on screen”, and switch on Sound and Vibration.', 'To use our own sound: download the tone below, save it on the phone (in its Notifications folder if there is one), then choose it as the sound of that category.', 'Check that Do Not Disturb and Battery saver are not blocking this app.'],
+    tone: 'Download our notification tone',
+    steps: 'Steps', answered: (n) => `Your answers: ${n} of 9`, look: 'What to look for',
+    pass: 'Passed', fail: 'Failed', na: 'Can’t test', note: 'Note (optional)', saved: 'Saved', saveFail: 'Not saved. Check the connection and try again.',
+    sendNow: 'Send now', send10: 'Send in 10 seconds', send20: 'Send in 20 seconds', sendTwo: 'Send two in a row', sendOther: 'Send to the other person', offSend: 'Turn off, then send a test', onAgain: 'Now turn notifications on again (button above).',
+    sending: 'Sending…', none: 'No device has notifications turned on for that person.', sched: (n) => `Scheduled: it will be sent in ${n} seconds. Do what the step says now.`, rate: 'Too many tests in a short time. Wait a few minutes.', auth: 'Your session was not accepted. Sign out and in again.', err: 'The push service did not accept it. Status:',
+    reached: (s, a) => `Reached the phone in ${s} s (attempt ${a}).`, accepted: 'Handed to the push service. Waiting for the phone to confirm…', notyet: 'No confirmation from the phone yet (it may be asleep or offline). The system retries by itself.',
+    recent: 'Recent notifications', refresh: 'Refresh', noRecent: 'None yet.', again: 'Start again', again2: 'Press again to erase your answers', cleared: 'Your answers were erased.',
+    S: {
+      on: ['Turn on notifications', 'Press “Turn on notifications” above and allow them when Android asks.', 'The status above says notifications are on.'],
+      open: ['App open on screen', 'Keep this page open on screen and press Send now.', 'Our own banner slides in from the top, with a chime and a vibration. No system notification should appear.'],
+      background: ['App in the background', 'Press “Send in 10 seconds”, then switch to another app or the home screen before it arrives.', 'A system notification arrives. Does it pop up on top of the screen? Does it make a sound? Does it vibrate? Does it show our picture when you pull it down?'],
+      closed: ['App closed', 'Press “Send in 20 seconds”, then close the app completely (swipe it away in recent apps).', 'It still arrives. The result line shows how many seconds it took.'],
+      locked: ['Phone locked and idle', 'Lock the phone and leave it for 15 minutes. Then, from your PC (signed in as the same person), open this test and press Send now.', 'It arrives on the locked screen. Note how late it was and whether it made a sound.'],
+      replace: ['A new one replaces the old one', 'Press “Send two in a row”, then switch to another app.', 'Only the latest notification (2/2) stays in the notification list, not both.'],
+      tap: ['Tapping opens the app', 'Press “Send in 10 seconds”, leave the app, then tap the notification.', 'The app opens on this test page.'],
+      other: ['The other person’s device', 'Press “Send to the other person”. The other person must have turned notifications on, signed in on their device.', 'Their device receives it and yours does not. The result line says whether it reached them.'],
+      off: ['Turning off works', 'Press “Turn off, then send a test”.', 'Nothing arrives on this device after turning off. Then turn notifications on again.'],
+    },
+  },
+  fr: {
+    title: 'Test 4 · Notifications',
+    intro: 'Vérifie que les notifications arrivent de façon fiable sur ton téléphone. Une notification ne contient jamais de texte à toi, seulement un court message fixe. Fais les étapes dans l’ordre sur ton propre téléphone, dans l’app installée.',
+    device: 'Cet appareil', perm: 'Autorisation', permV: { granted: 'accordée', denied: 'bloquée', default: 'pas encore demandée' }, subs: 'Notifications', on: 'activées', off: 'désactivées',
+    installed: 'App installée', yes: 'oui', no: 'non (onglet du navigateur : pour le vrai test, utilise l’app installée)', sound: 'Son dans l’app', soundOk: 'prêt', soundWait: 'démarre après ton premier appui sur cette page',
+    unsup: 'Ce navigateur ne peut pas recevoir de notifications.', noconf: 'Les notifications ne sont pas encore configurées sur ce serveur.', denied: 'Les notifications sont bloquées pour ce site. Autorise-les dans Chrome : icône de cadenas à côté de l’adresse, Autorisations, Notifications.',
+    turnOn: 'Activer les notifications', turnOff: 'Désactiver', working: 'En cours…', enableFail: 'Impossible d’activer les notifications.', permFail: 'L’autorisation n’a pas été donnée.',
+    limits: 'Ce qu’une application web peut et ne peut pas contrôler', limitsP: 'Android décide de l’aspect et du son d’une notification système. Nous contrôlons : l’image et les icônes, les mots, une demande de vibration, et une notification qui remplace la précédente. Quand l’app est ouverte à l’écran, nous affichons notre propre bannière avec notre propre carillon. La fenêtre qui apparaît en haut de l’écran et le son hors de l’app sont des réglages du téléphone.',
+    fixTitle: 'Faire apparaître la notification, avec son et vibration (réglages Android)',
+    fix: ['Ouvre les Paramètres du téléphone, puis Notifications (ou Applications, puis Sanctuaire Test, puis Notifications). Les noms changent selon la marque.', 'Vérifie que « Autoriser les notifications » est activé, puis ouvre la catégorie de notification de cette app.', 'Mets l’importance sur Urgente / « Son et apparition à l’écran », et active le Son et la Vibration.', 'Pour utiliser notre propre son : télécharge la sonnerie ci-dessous, enregistre-la sur le téléphone (dans son dossier Notifications s’il y en a un), puis choisis-la comme son de cette catégorie.', 'Vérifie que Ne pas déranger et l’économiseur de batterie ne bloquent pas cette app.'],
+    tone: 'Télécharger notre sonnerie de notification',
+    steps: 'Étapes', answered: (n) => `Tes réponses : ${n} sur 9`, look: 'Ce qu’il faut regarder',
+    pass: 'Réussi', fail: 'Échoué', na: 'Impossible à tester', note: 'Note (facultatif)', saved: 'Enregistré', saveFail: 'Non enregistré. Vérifie la connexion et réessaie.',
+    sendNow: 'Envoyer maintenant', send10: 'Envoyer dans 10 secondes', send20: 'Envoyer dans 20 secondes', sendTwo: 'Envoyer deux à la suite', sendOther: 'Envoyer à l’autre personne', offSend: 'Désactiver, puis envoyer un test', onAgain: 'Réactive maintenant les notifications (bouton plus haut).',
+    sending: 'Envoi…', none: 'Aucun appareil n’a les notifications activées pour cette personne.', sched: (n) => `Programmé : envoi dans ${n} secondes. Fais maintenant ce que dit l’étape.`, rate: 'Trop de tests en peu de temps. Attends quelques minutes.', auth: 'Ta session n’a pas été acceptée. Déconnecte-toi puis reconnecte-toi.', err: 'Le service de notifications ne l’a pas acceptée. Statut :',
+    reached: (s, a) => `Arrivée sur le téléphone en ${s} s (essai ${a}).`, accepted: 'Transmise au service de notifications. En attente de la confirmation du téléphone…', notyet: 'Pas encore de confirmation du téléphone (il dort peut-être ou il est hors ligne). Le système réessaie tout seul.',
+    recent: 'Notifications récentes', refresh: 'Actualiser', noRecent: 'Aucune pour l’instant.', again: 'Recommencer', again2: 'Appuie encore pour effacer tes réponses', cleared: 'Tes réponses ont été effacées.',
+    S: {
+      on: ['Activer les notifications', 'Appuie sur « Activer les notifications » plus haut et autorise-les quand Android te le demande.', 'L’état plus haut indique que les notifications sont activées.'],
+      open: ['App ouverte à l’écran', 'Garde cette page ouverte à l’écran et appuie sur Envoyer maintenant.', 'Notre bannière arrive par le haut, avec un carillon et une vibration. Aucune notification système ne doit apparaître.'],
+      background: ['App en arrière-plan', 'Appuie sur « Envoyer dans 10 secondes », puis passe à une autre app ou à l’écran d’accueil avant son arrivée.', 'Une notification système arrive. Apparaît-elle en haut de l’écran ? Fait-elle du bruit ? Vibre-t-elle ? Montre-t-elle notre image quand tu la déroules ?'],
+      closed: ['App fermée', 'Appuie sur « Envoyer dans 20 secondes », puis ferme complètement l’app (fais-la glisser dans les apps récentes).', 'Elle arrive quand même. La ligne de résultat indique le nombre de secondes.'],
+      locked: ['Téléphone verrouillé et inactif', 'Verrouille le téléphone et laisse-le 15 minutes. Puis, depuis ton PC (connecté en tant que la même personne), ouvre ce test et appuie sur Envoyer maintenant.', 'Elle arrive sur l’écran verrouillé. Note le retard et si elle a fait du bruit.'],
+      replace: ['La nouvelle remplace l’ancienne', 'Appuie sur « Envoyer deux à la suite », puis passe à une autre app.', 'Seule la dernière notification (2/2) reste dans la liste, pas les deux.'],
+      tap: ['Appuyer ouvre l’app', 'Appuie sur « Envoyer dans 10 secondes », quitte l’app, puis appuie sur la notification.', 'L’app s’ouvre sur cette page de test.'],
+      other: ['L’appareil de l’autre personne', 'Appuie sur « Envoyer à l’autre personne ». L’autre personne doit avoir activé les notifications, connectée sur son appareil.', 'Son appareil la reçoit et pas le tien. La ligne de résultat dit si elle est arrivée.'],
+      off: ['La désactivation fonctionne', 'Appuie sur « Désactiver, puis envoyer un test ».', 'Rien n’arrive sur cet appareil après la désactivation. Puis réactive les notifications.'],
+    },
+  },
+};
+const tr = () => T[L] || T.en;
+
+let mine = {}, recent = [], evs = {}, st = { supported: false }, busy = '', againTimer = null, againArmed = false, poll = null;
+try { evs = JSON.parse(localStorage.getItem(EVK) || '{}') || {}; } catch (e) { evs = {}; }
+const rpc = (fn, args) => fetch(C.supabaseUrl + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: C.supabaseKey }, body: JSON.stringify(args) }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+const hms = (t) => new Date(t).toLocaleTimeString([], { hour12: false });
+
+function resultLine(step) {
+  const t = tr(), id = evs[step] && evs[step].id; if (!id) return '';
+  const row = recent.find((r) => r.id === id), msg = evs[step].msg;
+  if (row && row.acked) return `<div class="res ok">${esc(t.reached((row.latency_ms / 1000).toFixed(1), row.attempts || 1))}</div>`;
+  if (row && row.accepted) return `<div class="res wait">${esc(Date.now() - new Date(row.at).getTime() < 30000 ? t.accepted : t.notyet)}</div>`;
+  return msg ? `<div class="res wait">${esc(msg)}</div>` : '';
+}
+function stepCard(id, i) {
+  const t = tr(), S = t.S[id], a = mine[id], cls = a ? (a.result === 'pass' ? 'done' : a.result === 'fail' ? 'failed' : 'na') : '';
+  let run = '';
+  if (id === 'on') run = st.subscribed ? '' : `<button type="button" data-run="enable">${esc(t.turnOn)}</button>`;
+  else if (id === 'open' || id === 'locked') run = `<button type="button" data-run="now" data-step="${id}">${esc(t.sendNow)}</button>`;
+  else if (id === 'background' || id === 'tap') run = `<button type="button" data-run="d10" data-step="${id}">${esc(t.send10)}</button>`;
+  else if (id === 'closed') run = `<button type="button" data-run="d20" data-step="${id}">${esc(t.send20)}</button>`;
+  else if (id === 'replace') run = `<button type="button" data-run="two" data-step="${id}">${esc(t.sendTwo)}</button>`;
+  else if (id === 'other') run = `<button type="button" data-run="other" data-step="${id}">${esc(t.sendOther)}</button>`;
+  else if (id === 'off') run = `<button type="button" data-run="off" data-step="${id}">${esc(t.offSend)}</button>`;
+  const ans = ['pass', 'fail', 'na'].map((k) => `<button type="button" class="ans secondary ${k}${a && a.result === k ? ' on' : ''}" data-ans="${k}" data-step="${id}" aria-pressed="${a && a.result === k ? 'true' : 'false'}">${esc(t[k])}</button>`).join('');
+  return `<section class="card step ${cls}" id="s-${id}"><h2><span class="num">${i + 1}</span>${esc(S[0])}</h2><p>${esc(S[1])}</p><div class="look"><b>${esc(t.look)}:</b> ${esc(S[2])}</div>
+    ${run ? `<div class="row">${run}</div>` : ''}<div id="r-${id}">${resultLine(id)}</div>
+    <div class="row">${ans}</div><textarea data-note="${id}" rows="2" maxlength="500" placeholder="${esc(t.note)}" aria-label="${esc(t.note)}">${esc(a && a.note || '')}</textarea><p class="muted" id="m-${id}"></p></section>`;
+}
+function deviceCard() {
+  const t = tr(); let h = `<h2>${esc(t.device)}</h2>`;
+  if (!st.supported) h += `<p>${esc(t.unsup)}</p>`;
+  else if (!st.configured) h += `<p>${esc(t.noconf)}</p>`;
+  else {
+    const on = st.subscribed && st.permission === 'granted';
+    h += `<p class="st">${esc(t.subs)}: <b class="${on ? 'ok' : 'no'}">${esc(on ? t.on : t.off)}</b> · ${esc(t.perm)}: ${esc(t.permV[st.permission] || st.permission)}</p>
+      <p class="st">${esc(t.installed)}: ${st.installed ? esc(t.yes) : esc(t.no)} · ${esc(t.sound)}: ${window.SPushBanner && SPushBanner.soundReady() ? esc(t.soundOk) : esc(t.soundWait)}</p>`;
+    if (st.permission === 'denied') h += `<p>${esc(t.denied)}</p>`;
+    else h += `<div class="row">${on ? `<button type="button" class="secondary" data-run="disable">${esc(t.turnOff)}</button>` : `<button type="button" data-run="enable">${esc(t.turnOn)}</button>`}</div>`;
+  }
+  h += `<p class="muted" id="devmsg"></p><details><summary>${esc(t.limits)}</summary><p>${esc(t.limitsP)}</p></details>
+    <details><summary>${esc(t.fixTitle)}</summary><ol>${t.fix.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p><a href="../assets/sanctuaire-tone.wav" download="sanctuaire-tone.wav">${esc(t.tone)}</a></p></details>`;
+  return `<section class="card" id="dev">${h}</section>`;
+}
+function recentCard() {
+  const t = tr();
+  const rows = recent.length ? `<table>${recent.map((r) => `<tr><td>${esc(hms(r.at))}${r.n && r.total > 1 ? ` ${r.n}/${r.total}` : ''}</td><td>${r.acked ? esc(t.reached((r.latency_ms / 1000).toFixed(1), r.attempts || 1)) : esc(r.accepted ? t.notyet : '…')}</td></tr>`).join('')}</table>` : `<p class="muted">${esc(t.noRecent)}</p>`;
+  return `<h2>${esc(t.recent)}</h2>${rows}<div class="row"><button type="button" class="secondary" data-run="refresh">${esc(t.refresh)}</button></div>`;
+}
+function render() {
+  const t = tr(), n = Object.keys(mine).length, keepNotes = {};
+  document.querySelectorAll('textarea[data-note]').forEach((x) => { keepNotes[x.dataset.note] = x.value; });
+  $('app').innerHTML = `<h1>${esc(t.title)}</h1><p class="muted">${esc(t.intro)}</p>${deviceCard()}<h2 style="margin-top:1.2rem">${esc(t.steps)} · ${esc(t.answered(n))}</h2>${STEP_IDS.map(stepCard).join('')}<section class="card" id="recent">${recentCard()}</section>
+    <div class="row" style="margin-top:1rem"><button type="button" class="secondary" data-run="again" id="again">${esc(againArmed ? t.again2 : t.again)}</button></div>`;
+  document.querySelectorAll('textarea[data-note]').forEach((x) => { if (keepNotes[x.dataset.note] && keepNotes[x.dataset.note] !== x.value) x.value = keepNotes[x.dataset.note]; });
+}
+const setMsg = (id, text) => { const e = $(id); if (e) e.textContent = text; };
+const setRes = (step, html) => { const e = $('r-' + step); if (e) e.innerHTML = html; };
+
+async function refresh() {
+  st = await SPush.status();
+  try { const r = await rpc('t4_get', { p_token: TOKEN }); if (r && r.ok) { mine = {}; (r.mine || []).forEach((x) => { mine[x.step] = x; }); } else if (r && r.error === 'auth') { SBar.toHub(); return; } } catch (e) { /* keep what is shown */ }
+  try { const r = await SPush.recent(TOKEN); if (r && r.ok) recent = r.rows || []; } catch (e) { /* keep what is shown */ }
+  render();
+}
+async function refreshRecent() {
+  try { const r = await SPush.recent(TOKEN); if (r && r.ok) recent = r.rows || []; } catch (e) { return; }
+  STEP_IDS.forEach((s) => { if (evs[s]) setRes(s, resultLine(s)); });
+  const rc = $('recent'); if (rc) rc.innerHTML = recentCard();      // only these parts change, so typing in a note is never interrupted
+}
+function watch() {                                    // follow the confirmations for ~25 s after a send (only while the page is visible)
+  clearInterval(poll); let n = 0;
+  poll = setInterval(() => { n++; if (document.visibilityState === 'visible') refreshRecent(); if (n > 17) clearInterval(poll); }, 1500);
+}
+async function sendStep(step, target, opts) {
+  const t = tr(); setRes(step, `<div class="res wait">${esc(t.sending)}</div>`);
+  let r; try { r = await SPush.send(TOKEN, target, opts); } catch (e) { r = { ok: false, error: 'network' }; }
+  let msg = '';
+  if (r.http === 401) msg = t.auth; else if (r.http === 429) msg = t.rate; else if (!r.ok) msg = t.err + ' ' + (r.error || r.http);
+  else if (!r.devices) msg = t.none; else if (r.scheduled) msg = t.sched(r.scheduled);
+  else { const bad = (r.statuses || []).filter((x) => x < 200 || (x >= 300 && x !== 404 && x !== 410)); if (bad.length) msg = t.err + ' ' + bad.join(', '); }
+  if (r.event) evs[step] = { id: r.event, msg }; else evs[step] = { id: '', msg };
+  try { localStorage.setItem(EVK, JSON.stringify(evs)); } catch (e) { /* ignore */ }
+  setRes(step, resultLine(step) || (msg ? `<div class="res bad">${esc(msg)}</div>` : ''));
+  if (r.event) { watch(); if (r.scheduled) setTimeout(refreshRecent, (r.scheduled + 3) * 1000); }
+  return r;
+}
+async function saveAnswer(step, result) {
+  const note = (document.querySelector(`textarea[data-note="${step}"]`) || {}).value || '', ev = evs[step] && recent.find((r) => r.id === evs[step].id);
+  const ms = ev && ev.acked ? Math.round(ev.latency_ms) : null;
+  try {
+    const r = await rpc('t4_save', { p_token: TOKEN, p_step: step, p_result: result, p_note: note, p_ms: ms });
+    if (!r || !r.ok) throw new Error('save');
+    mine[step] = { step, result, note, ms }; render(); setMsg('m-' + step, tr().saved);
+  } catch (e) { setMsg('m-' + step, tr().saveFail); }
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return; const t = tr();
+  if (b.dataset.ans) return saveAnswer(b.dataset.step, b.dataset.ans);
+  const run = b.dataset.run; if (!run) return; const step = b.dataset.step;
+  if (run === 'refresh') return refresh();
+  if (run === 'enable') { setMsg('devmsg', t.working); try { await SPush.enable(TOKEN); await refresh(); } catch (x) { setMsg('devmsg', x && x.permission ? t.permFail : t.enableFail); } return; }
+  if (run === 'disable') { try { await SPush.disable(TOKEN); } catch (x) { /* ignore */ } return refresh(); }
+  if (run === 'now') return sendStep(step, 'self', {});
+  if (run === 'd10') return sendStep(step, 'self', { delay: 10 });
+  if (run === 'd20') return sendStep(step, 'self', { delay: 20 });
+  if (run === 'other') return sendStep(step, 'other', {});
+  if (run === 'two') { await sendStep(step, 'self', { n: 1, total: 2 }); await new Promise((ok) => setTimeout(ok, 1500)); return sendStep(step, 'self', { n: 2, total: 2 }); }
+  if (run === 'off') { try { await SPush.disable(TOKEN); } catch (x) { /* ignore */ } await refresh(); await sendStep(step, 'self', {}); setMsg('m-' + step, t.onAgain); return; }
+  if (run === 'again') {
+    if (!againArmed) { againArmed = true; b.textContent = t.again2; clearTimeout(againTimer); againTimer = setTimeout(() => { againArmed = false; const x = $('again'); if (x) x.textContent = tr().again; }, 5000); return; }
+    againArmed = false; try { await rpc('t4_clear', { p_token: TOKEN }); mine = {}; evs = {}; localStorage.removeItem(EVK); } catch (x) { /* ignore */ } render();
+  }
+});
+document.addEventListener('change', (e) => {                      // a note typed after answering is saved with the same answer
+  const n = e.target.closest && e.target.closest('textarea[data-note]'); if (!n) return;
+  const step = n.dataset.note; if (mine[step]) saveAnswer(step, mine[step].result);
+});
+window.addEventListener('sanctuaire-lang', (e) => { L = e.detail; render(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'push-log') refreshRecent(); });
+if (TOKEN) { SPush.resync(TOKEN); refresh(); }
+</script>
+</body>
+</html>

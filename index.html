@@ -122,6 +122,7 @@ const TESTS = [
   { id: '1', url: 'sanctuaire-test1/sheet.html' },
   { id: '2', url: 'sanctuaire-test2/' },
   { id: 'cap', url: 'capability-test/capability.html' },
+  { id: '4', url: 'sanctuaire-test4/' },
   { id: 'more', soon: true }
 ];
 
@@ -142,7 +143,7 @@ const I18N = {
     loading: 'Loading progress…', notConn: 'Not connected: sign in again to see progress.', progErr: 'Progress is not available right now.',
     completed: 'Completed',
     overall: (c, n) => `${c} of ${n} tests completed`,
-    counts: { '1': (d, t) => `${d} of ${t} sentences done`, '2': (d, t) => `${d} of ${t} texts agreed`, cap: (d, t) => `${d} of ${t} checks done by both of you` },
+    counts: { '1': (d, t) => `${d} of ${t} sentences done`, '2': (d, t) => `${d} of ${t} texts agreed`, cap: (d, t) => `${d} of ${t} checks done by both of you`, '4': (d, t) => `${d} of ${t} notification checks answered by both of you` },
     roleShort: { admin: 'English speaker', partner: 'French speaker' },
     guidesTitle: 'Guides', guidesIntro: 'Each test has a short guide. Open one at any time.',
     profileTitle: 'Your profile', name: 'Name', role: 'Role', roleAdmin: 'Admin (English speaker)', rolePartner: 'Partner (French speaker)',
@@ -168,9 +169,10 @@ const I18N = {
     cards: {
       '1': { t: 'Test 1 · Translation quality', d: 'Write real sentences, translate them on the phone, translate them back and rate the result. Shows whether on-device translation is good enough.', w: 'For both of you' },
       '2': { t: 'Test 2 · French review of the app texts', d: 'Go through every text of the app in French: approve it or suggest a change. The admin approves or discusses each change.', w: 'For both of you' },
-      cap: { t: 'Phone check', d: 'Checks graphics support, memory and speed on your phone, to know whether a larger translation model can run. Downloads nothing.', w: 'On each phone' },
+      cap: { t: 'Test 3 · Phone compatibility check', d: 'Checks graphics support, memory and speed on your phone, to know whether a larger translation model can run. Downloads nothing.', w: 'On each phone' },
+      '4': { t: 'Test 4 · Notifications', d: 'Checks that notifications reach your phone reliably: with the app open, in the background, closed and locked. Measures how fast, and what the notification looks, sounds and feels like.', w: 'On each phone' },
       upd: { t: 'Test 1 update · Second translator', d: 'A small language model added as a second translator, to compare with the first.' },
-      more: { t: 'Other tests', d: 'Notifications, saving photos, live video transfer, GIF provider, hosting and encryption library.' }
+      more: { t: 'Other tests', d: 'Saving photos, live video transfer, GIF provider, hosting and encryption library.' }
     }
   },
   fr: {
@@ -189,7 +191,7 @@ const I18N = {
     loading: 'Chargement de la progression…', notConn: 'Non connecté : reconnecte-toi pour voir la progression.', progErr: 'La progression n’est pas disponible pour le moment.',
     completed: 'Terminé',
     overall: (c, n) => `${c} test${c > 1 ? 's' : ''} terminé${c > 1 ? 's' : ''} sur ${n}`,
-    counts: { '1': (d, t) => `${d} phrases sur ${t} terminées`, '2': (d, t) => `${d} textes sur ${t} validés`, cap: (d, t) => `${d} tests sur ${t} faits à vous deux` },
+    counts: { '1': (d, t) => `${d} phrases sur ${t} terminées`, '2': (d, t) => `${d} textes sur ${t} validés`, cap: (d, t) => `${d} tests sur ${t} faits à vous deux`, '4': (d, t) => `${d} vérifications de notifications sur ${t} répondues à vous deux` },
     roleShort: { admin: 'anglophone', partner: 'francophone' },
     guidesTitle: 'Guides', guidesIntro: 'Chaque test a un court guide. Ouvre-le quand tu veux.',
     profileTitle: 'Ton profil', name: 'Nom', role: 'Rôle', roleAdmin: 'Admin (anglophone)', rolePartner: 'Partenaire (francophone)',
@@ -215,9 +217,10 @@ const I18N = {
     cards: {
       '1': { t: 'Test 1 · Qualité de la traduction', d: 'Écris de vraies phrases, traduis-les sur le téléphone, retraduis-les et note le résultat. Cela montre si la traduction sur le téléphone est assez bonne.', w: 'Pour vous deux' },
       '2': { t: 'Test 2 · Relecture du français de l’app', d: 'Passe en revue chaque texte de l’app en français : approuve-le ou propose un changement. L’admin valide ou discute chaque changement.', w: 'Pour vous deux' },
-      cap: { t: 'Vérification du téléphone', d: 'Vérifie le graphisme, la mémoire et la vitesse de ton téléphone, pour savoir si un modèle de traduction plus grand peut tourner. Ne télécharge rien.', w: 'Sur chaque téléphone' },
+      cap: { t: 'Test 3 · Compatibilité du téléphone', d: 'Vérifie le graphisme, la mémoire et la vitesse de ton téléphone, pour savoir si un modèle de traduction plus grand peut tourner. Ne télécharge rien.', w: 'Sur chaque téléphone' },
+      '4': { t: 'Test 4 · Notifications', d: 'Vérifie que les notifications arrivent bien sur ton téléphone : application ouverte, en arrière-plan, fermée et verrouillée. Mesure la vitesse, et l’aspect, le son et la vibration.', w: 'Sur chaque téléphone' },
       upd: { t: 'Mise à jour du Test 1 · Deuxième traducteur', d: 'Un petit modèle de langage ajouté comme second traducteur, à comparer avec le premier.' },
-      more: { t: 'Autres tests', d: 'Notifications, enregistrement des photos, transfert vidéo en direct, fournisseur de GIF, hébergement et bibliothèque de chiffrement.' }
+      more: { t: 'Autres tests', d: 'Enregistrement des photos, transfert vidéo en direct, fournisseur de GIF, hébergement et bibliothèque de chiffrement.' }
     }
   }
 };
@@ -294,8 +297,32 @@ const GUIDES = {
         'La page se rafraîchit toute seule toutes les quelques secondes, tu vois donc les changements de l’autre personne.',
         'Chaque étape est gardée dans l’historique du texte.'] }
   },
+  '4': {
+    en: { title: 'Test 4 · Notifications',
+      purpose: 'This test checks whether notifications reach your phone reliably, quickly and in the right way: with the app open, in the background, closed and locked. A notification never contains any text of yours, only a fixed short message. Each of you runs it on your own phone.',
+      steps: ['Open the test in the installed app on your phone (not a browser tab) and press “Turn on notifications”. Allow them when Android asks.',
+        'Go through the nine steps in order. Each step has a button that sends a test notification, then tells you what to look for. Answer Passed, Failed or Can’t test, and add a note if something looks wrong.',
+        'The page shows how fast each notification reached the phone, measured by the server. You do not need to time anything.',
+        'Some steps need you to leave the app (another app on top, swipe the app away, lock the phone). The page tells you when to do it.',
+        'You are finished when all nine steps have an answer.'],
+      a: ['Use your PC as the second device: open the test there too and use “Send to the other device” while the phone is closed or locked.'],
+      p: ['If a step cannot be done on your phone, answer “Can’t test” and say why in the note.'],
+      tips: ['A web app cannot choose how Android shows a notification. If it makes no sound or does not pop up on screen, the page explains which phone setting to change, and you can download our notification tone to use as the sound.',
+        'You can stop and continue later. Answers stay saved.'] },
+    fr: { title: 'Test 4 · Notifications',
+      purpose: 'Ce test vérifie que les notifications arrivent sur ton téléphone de façon fiable, rapide et correcte : application ouverte, en arrière-plan, fermée et verrouillée. Une notification ne contient jamais de texte à toi, seulement un court message fixe. Chacun le fait sur son propre téléphone.',
+      steps: ['Ouvre le test dans l’app installée sur ton téléphone (pas dans un onglet du navigateur) et appuie sur « Activer les notifications ». Autorise-les quand Android te le demande.',
+        'Passe les neuf étapes dans l’ordre. Chaque étape a un bouton qui envoie une notification de test, puis te dit quoi regarder. Réponds Réussi, Échoué ou Impossible à tester, et ajoute une note si quelque chose semble anormal.',
+        'La page montre la vitesse à laquelle chaque notification est arrivée sur le téléphone, mesurée par le serveur. Tu n’as rien à chronométrer.',
+        'Certaines étapes demandent de quitter l’app (une autre app au premier plan, fermer l’app, verrouiller le téléphone). La page te dit quand le faire.',
+        'Tu as terminé quand les neuf étapes ont une réponse.'],
+      a: ['Utilise ton PC comme deuxième appareil : ouvre aussi le test dessus et utilise « Envoyer à l’autre appareil » pendant que le téléphone est fermé ou verrouillé.'],
+      p: ['Si une étape est impossible sur ton téléphone, réponds « Impossible à tester » et explique pourquoi dans la note.'],
+      tips: ['Une application web ne peut pas choisir comment Android affiche une notification. S’il n’y a pas de son ou si elle n’apparaît pas à l’écran, la page explique quel réglage du téléphone changer, et tu peux télécharger notre sonnerie de notification.',
+        'Tu peux t’arrêter et reprendre plus tard. Les réponses restent enregistrées.'] },
+  },
   cap: {
-    en: { title: 'Phone check',
+    en: { title: 'Test 3 · Phone compatibility check',
       purpose: 'This check finds out whether your phone could run a small language model inside the browser: graphics support (WebGPU), memory and speed. Each of you runs it on your own phone. It downloads no model. Only your measurements are saved to the test database, so we can see who has finished.',
       steps: ['Open this page on your own phone, in Chrome. The basic check runs by itself.',
         'Press “Run the speed test” and wait about 5 seconds.',
@@ -304,7 +331,7 @@ const GUIDES = {
       a: ['The check is complete when both of you have reached 3 of 3. Download each person’s result as a PDF from your Profile, under Reports.'],
       tips: ['Do it once on each phone you plan to use.',
         'You can stop and continue later. What is done stays saved.'] },
-    fr: { title: 'Vérification du téléphone',
+    fr: { title: 'Test 3 · Compatibilité du téléphone',
       purpose: 'Cette vérification permet de savoir si ton téléphone pourrait faire tourner un petit modèle de langage dans le navigateur : graphisme (WebGPU), mémoire et vitesse. Chacun la fait sur son propre téléphone. Aucun modèle n’est téléchargé. Seules tes mesures sont enregistrées dans la base de test, pour voir qui a terminé.',
       steps: ['Ouvre cette page sur ton propre téléphone, dans Chrome. La vérification de base se lance toute seule.',
         'Appuie sur « Lancer le test de vitesse » et attends environ 5 secondes.',
@@ -458,6 +485,15 @@ async function progCap() {
     PROG.cap = { done: by.admin.d + by.partner.d, total: 6, by };
   } catch (e) { PROG.cap = { err: 'x' }; }
 }
+async function prog4() {
+  if (!sess.tok2) { PROG['4'] = { err: 'conn' }; return; }
+  try {
+    const r = await rpc('t4_get', { p_token: sess.tok2 });
+    if (!r || !r.ok) { PROG['4'] = { err: r && r.error === 'auth' ? 'conn' : 'x' }; return; }
+    const by = {}; ['admin', 'partner'].forEach((a) => { by[a] = { d: Math.min(9, Number((r.people || {})[a] || 0)), t: 9 }; });
+    PROG['4'] = { done: by.admin.d + by.partner.d, total: 18, by };
+  } catch (e) { PROG['4'] = { err: 'x' }; }
+}
 async function prog2() {
   if (!sess.tok2) { PROG['2'] = { err: 'conn' }; return; }
   try {
@@ -481,13 +517,13 @@ function paintProgress() {
     }
     el.innerHTML = html; card.classList.toggle('done', ok); tick.classList.toggle('hidden', !ok);
   });
-  ['1', '2', 'cap'].forEach((id) => { if (PROG[id] && !PROG[id].err) { n++; if (PROG[id].total > 0 && PROG[id].done === PROG[id].total) c++; } });
-  const ov = $('overall'); if (ov) { ov.textContent = l.overall(c, 3); ov.classList.toggle('hidden', n === 0); }
+  ['1', '2', 'cap', '4'].forEach((id) => { if (PROG[id] && !PROG[id].err) { n++; if (PROG[id].total > 0 && PROG[id].done === PROG[id].total) c++; } });
+  const ov = $('overall'); if (ov) { ov.textContent = l.overall(c, 4); ov.classList.toggle('hidden', n === 0); }
 }
 async function loadProgress(force) {
   if (!sess || progBusy || (!force && Date.now() - progAt < 20000)) { paintProgress(); return; }
   progBusy = true;
-  try { await Promise.all([prog1(), prog2(), progCap()]); progAt = Date.now(); } finally { progBusy = false; }
+  try { await Promise.all([prog1(), prog2(), progCap(), prog4()]); progAt = Date.now(); } finally { progBusy = false; }
   paintProgress();
 }
 setInterval(() => { if (sess && !document.hidden && (cur === 'home' || cur === 'tests')) loadProgress(false); }, 30000);

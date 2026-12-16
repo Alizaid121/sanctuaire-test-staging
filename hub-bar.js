@@ -58,14 +58,16 @@
     location.replace(root + '#/login');
   }
   window.SBar = { mount: mount, lang: hubLang, toHub: toHub };
+  // the in-app notification banner exists on every page (hub and tests)
+  try { var pb = document.createElement('script'); pb.src = document.currentScript && document.currentScript.src ? new URL('push-banner.js', document.currentScript.src).href : root + 'push-banner.js'; pb.async = true; document.head.appendChild(pb); } catch (e) { /* the banner is optional */ }
   if (window.SBAR_HUB) return;
 
   // ---- test pages ----
   var s = null; try { s = JSON.parse(localStorage.getItem(HUB) || 'null'); } catch (e) { /* ignore */ }
   if (!s || !s.at || Date.now() - s.at > 11 * 3600 * 1000) { toHub(); return; }
   var p = location.pathname;
-  var id = p.indexOf('sanctuaire-test1') > -1 ? '1' : p.indexOf('sanctuaire-test2') > -1 ? '2' : 'cap';
-  var sk = K[id] || (id === 'cap' ? K['2'] : null);   // the phone check saves with the Test 2 sign-in
+  var id = p.indexOf('sanctuaire-test1') > -1 ? '1' : p.indexOf('sanctuaire-test2') > -1 ? '2' : p.indexOf('sanctuaire-test4') > -1 ? '4' : 'cap';
+  var sk = K[id] || ((id === 'cap' || id === '4') ? K['2'] : null);   // the phone check and the notification test save with the Test 2 sign-in
   if (sk) {                                     // the test's own server session must exist too
     var ts = null; try { ts = JSON.parse(localStorage.getItem(sk) || 'null'); } catch (e) { /* ignore */ }
     if (!ts || !ts.token || Date.now() - ts.at > 11 * 3600 * 1000) { toHub(); return; }
